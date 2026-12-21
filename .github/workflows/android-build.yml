@@ -16,6 +16,18 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Find project folder
+        id: find
+        run: |
+          FILE=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "settings.gradle.kts not found in the repository"
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Project folder: $DIR"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -28,18 +40,19 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build Debug and Release APKs
+        working-directory: ${{ steps.find.outputs.dir }}
         run: gradle assembleDebug assembleRelease --stacktrace
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: DailyGuestReminder-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: DailyGuestReminder-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          path: ${{ steps.find.outputs.dir }}/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
